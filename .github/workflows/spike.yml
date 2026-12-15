@@ -1,0 +1,22 @@
+name: spike
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: App token, no author or committer
+        env: {REPO: '${{ github.repository }}', TOKEN: '${{ github.token }}', LABEL: 'app-${{ github.run_id }}', AUTHOR: none}
+        run: python3 spike.py
+      - name: App token, custom author
+        env: {REPO: '${{ github.repository }}', TOKEN: '${{ github.token }}', LABEL: 'app-author-${{ github.run_id }}', AUTHOR: custom}
+        run: python3 spike.py
+      - name: Plain git push of an unsigned commit
+        run: |
+          git switch -c "spike-plain-${{ github.run_id }}"
+          echo synthetic > plain.txt
+          git add plain.txt
+          git -c user.name=Synthetic -c user.email=synthetic@example.invalid commit -qm "Synthetic unsigned commit"
+          if git push origin HEAD 2>&1; then echo "RESULT: plain push accepted"; else echo "RESULT: plain push rejected"; fi
